@@ -1,0 +1,8 @@
+# Données des participants (ne jamais publier)
+data.json
+data.json.tmp
+
+node_modules/
+.env
+.DS_Store
+Thumbs.db

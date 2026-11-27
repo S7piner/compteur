@@ -1,0 +1,12 @@
+{
+  "name": "on-est-combien",
+  "version": "1.0.0",
+  "description": "Un bouton, un lien : chaque personne clique une fois et on voit combien on est.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

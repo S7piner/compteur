@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a0808">
+<title>Classement des villes</title>
+<meta name="description" content="Quelle ville est la plus nombreuse ? Le classement en direct, par JSV Communication.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/common.css">
+<style>
+  /* Tableau de résultats : en-tête + chiffres clés, podium à marches, carte "ta ville", tableau complet. */
+  main > .inner { max-width: 60rem; gap: 28px; }
+
+  /* En-tête */
+  .head { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  h1 { font-family: var(--display); font-weight: 900; font-style: italic; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1; margin: 0; text-wrap: balance; }
+  h1 .gold-text { display: inline-block; padding-right: .08em; }
+  .meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; color: var(--muted); font-size: .85rem; }
+  .meta .live { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); }
+
+  /* Chiffres clés */
+  .kpis { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kpi { background: rgb(255 244 226 / .05); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .kpi .k { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .kpi .v { font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 4vw, 1.9rem); line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .kpi .v.city { font-size: clamp(1.05rem, 3.2vw, 1.4rem); }
+  .kpi .v.fitnum, .spot .n { white-space: nowrap; overflow: hidden; width: 100%; }
+  .kpi .s { font-size: .8rem; color: var(--muted); }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Podium */
+  .podium { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: clamp(8px, 2vw, 18px); max-width: 44rem; }
+  .spot { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .spot .medal { width: clamp(42px, 10vw, 56px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-size: clamp(1.1rem, 4vw, 1.5rem); color: var(--card); box-shadow: 0 6px 18px rgb(0 0 0 / .35), inset 0 -3px 0 rgb(0 0 0 / .18); }
+  .spot .c { font-family: var(--display); font-weight: 800; font-size: clamp(.95rem, 3.4vw, 1.3rem); line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+  .spot .n { font-family: var(--display); font-weight: 900; font-size: clamp(1.4rem, 6vw, 2.4rem); line-height: 1.05; font-variant-numeric: tabular-nums; text-align: center; }
+  .spot .pct { font-size: .8rem; color: var(--muted); }
+  .step { width: 100%; border-radius: 14px 14px 0 0; display: grid; place-items: start center; padding-top: 10px; font-family: var(--display); font-weight: 900; font-size: clamp(2rem, 9vw, 3.6rem); color: rgb(42 8 8 / .35); margin-top: 6px; transition: height .6s ease; }
+  .spot.r1 { order: 2; } .spot.r2 { order: 1; } .spot.r3 { order: 3; }
+  .spot.r1 .medal, .spot.r1 .step { background: linear-gradient(180deg, var(--gold-2), var(--gold) 60%, var(--gold-3)); }
+  .spot.r2 .medal, .spot.r2 .step { background: linear-gradient(180deg, #e9edf5, #b5bccb 60%, #8a93a6); }
+  .spot.r3 .medal, .spot.r3 .step { background: linear-gradient(180deg, #f0b88a, #c97a44 60%, #9a5a2c); }
+  .spot.r1 .medal { color: var(--gold-fg); }
+  .spot.r1 .step { height: clamp(120px, 26vw, 170px); }
+  .spot.r2 .step { height: clamp(90px, 19vw, 125px); }
+  .spot.r3 .step { height: clamp(66px, 14vw, 95px); }
+  .spot.r1 .n { color: var(--gold); }
+  .spot.empty .c, .spot.empty .n { color: var(--muted); }
+  .spot.empty .medal, .spot.empty .step { opacity: .35; }
+  .crown { font-size: 1.4rem; line-height: 1; margin-bottom: -2px; }
+
+  /* Carte "ta ville" */
+  .mine {
+    width: 100%; max-width: 44rem; border-radius: 20px; padding: clamp(18px, 4vw, 24px);
+    background: linear-gradient(160deg, var(--gold-2), var(--gold) 60%, var(--gold-3));
+    color: var(--gold-fg); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; align-items: center; text-align: left;
+    box-shadow: 0 18px 40px rgb(0 0 0 / .35);
+  }
+  .mine p { margin: 0; }
+  .mine .pos { grid-row: span 2; font-family: var(--display); font-weight: 900; font-size: clamp(2.6rem, 11vw, 3.6rem); line-height: 1; }
+  .mine .pos small { font-size: .45em; vertical-align: super; }
+  .mine .big { font-family: var(--display); font-weight: 900; font-size: clamp(1.15rem, 4.6vw, 1.5rem); line-height: 1.15; overflow-wrap: anywhere; }
+  .mine .sub { font-weight: 500; }
+  .mine .actions { grid-column: 1 / -1; justify-content: flex-start; margin-top: 8px; }
+  .mine .btn { background: rgb(42 8 8 / .12); color: var(--gold-fg); border-color: rgb(42 8 8 / .2); }
+  .mine .btn:hover { background: rgb(42 8 8 / .2); }
+  .mine .btn.wa { background: var(--wa); color: var(--wa-fg); border-color: transparent; }
+  .mine .btn:focus-visible { outline-color: var(--gold-fg); }
+  @media (max-width: 420px) { .mine .actions { justify-content: center; } .mine .actions .btn { flex: 1 1 auto; } }
+
+  /* Tableau complet */
+  .table { width: 100%; background: var(--card); color: var(--card-fg); border-radius: 20px; box-shadow: 0 18px 40px rgb(0 0 0 / .3); text-align: left; overflow: hidden; }
+  .table-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px clamp(14px, 3vw, 22px); border-bottom: 1px solid var(--card-track); }
+  .table-top h2 { font-family: var(--display); font-weight: 800; font-size: 1.2rem; margin: 0; }
+  .search { position: relative; flex: 1 1 14rem; max-width: 18rem; }
+  .search input { width: 100%; font: inherit; font-size: .95rem; padding: 9px 12px 9px 36px; border-radius: 999px; border: 1px solid var(--card-track); background: #fff; color: var(--card-fg); color-scheme: light; }
+  .search input:focus { outline: none; border-color: var(--gold-3); box-shadow: 0 0 0 3px rgb(230 179 80 / .3); }
+  .search svg { position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; fill: var(--card-muted); }
+
+  .row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 6rem 5rem 5.5rem; align-items: center; gap: 4px 12px; padding: 12px clamp(14px, 3vw, 22px); border-bottom: 1px solid var(--card-track); position: relative; background: var(--card); }
+  .row:last-child { border-bottom: 0; }
+  .row.th { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--card-muted); padding-block: 10px; background: #fbf1e2; }
+  .row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .th .short { display: none; }
+  .row .rk { font-family: var(--display); font-weight: 900; font-size: 1.05rem; display: flex; align-items: center; gap: 4px; }
+  .rk .chip { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .9rem; color: var(--card); }
+  .row.t1 .chip { background: var(--p1); } .row.t2 .chip { background: var(--p2); } .row.t3 .chip { background: var(--p3); }
+  .up { font-family: var(--body); font-size: .7rem; font-weight: 700; color: #0f7a43; animation: blink 1.2s ease 3; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .city { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .city .nm { font-weight: 700; overflow-wrap: anywhere; }
+  .city .tag { display: inline-block; font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gold-fg); background: var(--gold); padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .city .bar { height: 6px; border-radius: 3px; background: var(--card-track); overflow: hidden; }
+  .city .bar span { display: block; height: 100%; border-radius: 3px; background: var(--card-fg); opacity: .5; transition: width .6s ease; }
+  .row.t1 .bar span { background: var(--p1); opacity: 1; } .row.t2 .bar span { background: var(--p2); opacity: 1; } .row.t3 .bar span { background: var(--p3); opacity: 1; }
+  .city .mob { display: none; font-size: .78rem; color: var(--card-muted); }
+  .cnt { font-family: var(--display); font-weight: 800; font-size: 1.05rem; }
+  .share { color: var(--card-muted); }
+  .trend { display: inline-block; font-size: .8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .trend.hot { background: #dff3e6; color: #0f6b3a; }
+  .trend.flat { color: var(--card-muted); }
+  .row.me { background: #fdf0d3; box-shadow: inset 4px 0 0 var(--gold); }
+  .row.flash { animation: flash 1s ease; }
+  @keyframes flash { 0% { background: #f7dc8f; } }
+  .table-empty, .table-more { padding: 20px; text-align: center; color: var(--card-muted); margin: 0; }
+  .table-more button { font: 600 .95rem var(--body); color: var(--card-fg); background: var(--card-track); border: 0; padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+  .table-more button:focus-visible { outline: 3px solid var(--gold-3); outline-offset: 2px; }
+
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 2.2rem minmax(0, 1fr) 3.6rem 3.9rem; gap: 4px 8px; }
+    .row .rk { font-size: .9rem; }
+    .cnt { font-size: .95rem; }
+    .trend { padding: 3px 6px; font-size: .75rem; }
+    .row .share, .th .long { display: none; }
+    .th .short { display: inline; }
+    .city .mob { display: block; }
+  }
+  @media (prefers-reduced-motion: reduce) { .row { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="inner">
+    <header class="head">
+      <p class="brandbar"><b>JSV</b> Communication présente</p>
+      <h1>Classement <span class="gold-text">des villes</span></h1>
+      <div class="meta">
+        <p class="live" id="live"><span class="dot"></span><span id="liveText">Connexion…</span></p>
+        <span id="updated"></span>
+      </div>
+    </header>
+
+    <section class="kpis" aria-label="Chiffres clés">
+      <div class="kpi"><span class="k">Participants</span><span class="v fitnum gold-text" id="kTotal">–</span><span class="s">au total</span></div>
+      <div class="kpi"><span class="k">Villes</span><span class="v fitnum" id="kCities">–</span><span class="s">représentées</span></div>
+      <div class="kpi"><span class="k">En tête</span><span class="v city" id="kLeader">–</span><span class="s" id="kLeaderS">&nbsp;</span></div>
+      <div class="kpi"><span class="k">Dernière heure</span><span class="v fitnum" id="kHour">–</span><span class="s" id="kHourS">nouvelles personnes</span></div>
+    </section>
+
+    <section class="podium" id="podium" aria-label="Podium"></section>
+
+    <section class="mine" id="mine" hidden>
+      <p class="pos" id="minePos"></p>
+      <p class="big" id="mineBig"></p>
+      <p class="sub" id="mineSub"></p>
+      <div class="actions">
+        <a class="btn wa" id="shareWa" href="#" target="_blank" rel="noopener">Partager sur WhatsApp</a>
+        <button class="btn" id="shareNative" type="button" hidden>Partager…</button>
+        <button class="btn" id="shareCopy" type="button">Copier le message</button>
+      </div>
+    </section>
+
+    <div class="actions" id="notYet" hidden>
+      <a class="btn primary" href="/">Je n'ai pas encore compté, je vote pour ma ville →</a>
+    </div>
+
+    <section class="table" aria-labelledby="tableTitle">
+      <div class="table-top">
+        <h2 id="tableTitle">Classement complet</h2>
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+          <input id="search" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off">
+        </label>
+      </div>
+      <div class="row th" aria-hidden="true">
+        <span>Rang</span><span>Ville</span><span class="num"><span class="long">Personnes</span><span class="short">Pers.</span></span><span class="num share">Part</span><span class="num">1 h</span>
+      </div>
+      <div id="rows" role="list"></div>
+      <p class="table-empty" id="tableEmpty" hidden></p>
+      <div class="table-more" id="tableMore" hidden><button type="button" id="showAll"></button></div>
+    </section>
+
+    <div class="actions">
+      <a class="btn" href="/">← Retour au compteur</a>
+    </div>
+  </div>
+</main>
+<footer id="credit"></footer>
+<script src="/common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const { localId, norm, fmt, fmtShort, fit, place, connectLive, announce, wireShare, confetti } = OEC;
+  const narrow = matchMedia("(max-width: 560px)");
+  // Colonnes du tableau : écriture courte dès 10 000 sur téléphone, dès 1 million sur grand écran
+  const cellNum = (n) => fmtShort(n, narrow.matches ? 10000 : 1000000);
+  const LIMIT = 20;
+
+  let myCity = null, last = { count: 0, ranking: [] }, showAll = false;
+  let prevRanks = new Map();         // ville -> rang au rendu précédent
+  const climbed = new Map();          // ville -> { by, until }
+
+  const pct = (n, total) => total ? (n / total * 100) : 0;
+  const pctTxt = (n, total) => { const p = pct(n, total); if (p > 0 && p < 0.1) return "< 0,1 %"; return (p >= 10 || p === 0 ? Math.round(p) : p.toFixed(1).replace(".", ",")) + " %"; };
+  const myIndex = () => myCity ? last.ranking.findIndex((c) => norm(c.city) === norm(myCity)) : -1;
+
+  function renderKpis(s) {
+    const list = s.ranking;
+    $("kTotal").textContent = fmt(s.count);
+    $("kCities").textContent = fmt(list.length);
+    if (list.length) {
+      $("kLeader").textContent = list[0].city;
+      const gap = list[1] ? list[0].count - list[1].count : null;
+      $("kLeaderS").textContent = gap === null ? fmt(list[0].count) + " pers." : gap === 0 ? "à égalité avec " + list[1].city : "+" + fmt(gap) + " d'avance";
+    } else { $("kLeader").textContent = "–"; $("kLeaderS").textContent = "personne pour l'instant"; }
+    const hour = list.reduce((a, c) => a + (c.recent || 0), 0);
+    $("kHour").textContent = (hour ? "+" : "") + fmt(hour);
+    ["kTotal", "kCities", "kHour"].forEach((id) => fit($(id), 14));
+    const hot = list.slice().sort((a, b) => (b.recent || 0) - (a.recent || 0))[0];
+    $("kHourS").textContent = hot && hot.recent ? "surtout " + hot.city : "nouvelles personnes";
+    $("updated").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function renderPodium(s) {
+    const box = $("podium");
+    box.replaceChildren(...[0, 1, 2].map((i) => {
+      const c = s.ranking[i];
+      const spot = el("div", "spot r" + (i + 1) + (c ? "" : " empty"));
+      if (i === 0 && c) spot.append(el("span", "crown", "👑"));
+      spot.append(el("span", "medal", i + 1));
+      spot.append(el("span", "c", c ? c.city : "À prendre"));
+      const n = el("span", "n", c ? fmtShort(c.count, 100000) : "0");
+      if (c) n.title = fmt(c.count) + " personnes";
+      spot.append(n);
+      spot.append(el("span", "pct", c ? pctTxt(c.count, s.count) + " du total" : " "));
+      spot.append(el("div", "step", i + 1));
+      return spot;
+    }));
+    box.querySelectorAll(".n").forEach((n) => fit(n, 14));
+  }
+
+  function renderMine() {
+    const i = myIndex();
+    if (!myCity) return;
+    $("mine").hidden = false;
+    const list = last.ranking;
+    if (i < 0) { $("minePos").textContent = "–"; $("mineBig").textContent = myCity; $("mineSub").textContent = ""; return; }
+    const pos = i + 1, me = list[i];
+    $("minePos").replaceChildren(String(pos), el("small", null, pos === 1 ? "re" : "e"));
+    $("mineBig").textContent = myCity + (pos === 1 ? " est en tête 🏆" : " est " + place(pos) + " sur " + list.length);
+    if (pos === 1) {
+      const second = list[1], lead = second ? me.count - second.count : 0;
+      $("mineSub").textContent = !second ? "Seule ville en course. Partage pour qu'elle reste devant !"
+        : lead === 0 ? "À égalité avec " + second.city + ". Une personne de plus et vous passez devant !"
+        : fmt(lead) + (lead > 1 ? " personnes" : " personne") + " d'avance sur " + second.city + ". Partage pour garder la tête !";
+    } else {
+      const above = list[i - 1], gap = above.count - me.count + 1;
+      $("mineSub").textContent = "Encore " + fmt(gap) + (gap > 1 ? " personnes" : " personne") + " pour passer devant " + above.city + ". Partage le lien !";
+    }
+  }
+
+  function renderTable(s, changedCity) {
+    const list = s.ranking, total = s.count, max = list.length ? list[0].count : 1;
+    const q = norm($("search").value);
+    const mineN = myCity ? norm(myCity) : null;
+    let items = list.map((c, i) => ({ c, i })).filter(({ c }) => !q || norm(c.city).includes(q));
+    const filteredCount = items.length;
+    if (!q && !showAll && items.length > LIMIT) {
+      const mi = items.findIndex(({ c }) => norm(c.city) === mineN);
+      const head = items.slice(0, LIMIT);
+      if (mi >= LIMIT) head.push(items[mi]);
+      items = head;
+    }
+
+    // FLIP : mémorise les positions avant de redessiner
+    const rowsBox = $("rows");
+    const before = new Map([...rowsBox.children].map((r) => [r.dataset.key, r.getBoundingClientRect().top]));
+
+    const now = Date.now();
+    rowsBox.replaceChildren(...items.map(({ c, i }) => {
+      const key = norm(c.city);
+      const r = el("div", "row" + (i < 3 ? " t" + (i + 1) : ""));
+      r.setAttribute("role", "listitem");
+      r.dataset.key = key;
+      if (key === mineN) r.classList.add("me");
+      if (changedCity && changedCity.has(key)) r.classList.add("flash");
+
+      const rk = el("span", "rk");
+      rk.append(i < 3 ? el("span", "chip", i + 1) : document.createTextNode(i + 1));
+      const cl = climbed.get(key);
+      if (cl && cl.until > now) rk.append(el("span", "up", "▲" + cl.by));
+
+      const city = el("span", "city");
+      const nm = el("span", "nm", c.city);
+      if (key === mineN) nm.append(el("span", "tag", "Ta ville"));
+      const bar = el("span", "bar"); const fill = el("span"); fill.style.width = Math.max(3, c.count / max * 100) + "%"; bar.append(fill);
+      city.append(nm, bar, el("span", "mob", pctTxt(c.count, total) + " du total"));
+
+      const trend = el("span", "trend " + (c.recent ? "hot" : "flat"), c.recent ? "+" + fmtShort(c.recent, 1000) : "—");
+      const tcell = el("span", "num"); tcell.append(trend);
+
+      const cnt = el("span", "num cnt", cellNum(c.count));
+      cnt.title = fmt(c.count) + " personnes";
+      r.append(rk, city, cnt, el("span", "num share", pctTxt(c.count, total)), tcell);
+      return r;
+    }));
+
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const r of rowsBox.children) {
+        const old = before.get(r.dataset.key);
+        if (old == null) continue;
+        const dy = old - r.getBoundingClientRect().top;
+        if (!dy) continue;
+        r.style.transform = "translateY(" + dy + "px)"; r.style.transition = "none"; r.style.zIndex = dy > 0 ? 2 : 1;
+        requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transition = "transform .6s cubic-bezier(.2,.8,.2,1)"; r.style.transform = ""; }));
+        r.addEventListener("transitionend", () => { r.style.zIndex = ""; }, { once: true });
+      }
+    }
+
+    $("tableEmpty").hidden = filteredCount > 0;
+    $("tableEmpty").textContent = list.length ? "Aucune ville ne correspond à « " + $("search").value.trim() + " »." : "Aucune ville pour l'instant. Sois le premier à mettre la tienne en tête.";
+    const hiddenN = filteredCount - items.length;
+    $("tableMore").hidden = hiddenN <= 0;
+    $("showAll").textContent = "Voir les " + fmt(filteredCount) + " villes";
+  }
+
+  function render(s, changedCity) {
+    s.ranking = s.ranking || [];
+    // Montées au classement depuis le dernier rendu
+    const now = Date.now();
+    s.ranking.forEach((c, i) => {
+      const k = norm(c.city), was = prevRanks.get(k);
+      if (was != null && was > i) climbed.set(k, { by: was - i, until: now + 8000 });
+    });
+    prevRanks = new Map(s.ranking.map((c, i) => [norm(c.city), i]));
+    last = s;
+    renderKpis(s);
+    renderPodium(s);
+    renderMine();
+    renderTable(s, changedCity);
+  }
+
+  $("search").addEventListener("input", () => renderTable(last));
+  narrow.addEventListener("change", () => renderTable(last));
+  $("showAll").addEventListener("click", () => { showAll = true; renderTable(last); });
+  wireShare(() => [myCity || "ma ville", myIndex() >= 0 ? myIndex() + 1 : null, last.count]);
+
+  async function load(first) {
+    try {
+      const r = await fetch("/api/state" + (localId ? "?id=" + localId : ""));
+      const s = await r.json();
+      myCity = s.myCity;
+      render(s);
+      $("notYet").hidden = s.joined;
+      if (first && s.joined && location.hash === "#moi") {
+        $("mine").scrollIntoView({ block: "center", behavior: "smooth" });
+        if (myIndex() === 0) confetti();
+      }
+    } catch {
+      if (first) $("updated").textContent = "Impossible de joindre le serveur. Recharge la page.";
+    }
+  }
+
+  load(true);
+  setInterval(load, 60000); // la tendance "1 h" évolue même sans nouveau clic
+  connectLive((s) => { render(s, new Set((s.events || []).map((e) => norm(e.city)))); announce(s); });
+</script>
+</body>
+</html>

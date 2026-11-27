@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a0808">
+<title>On est combien ?</title>
+<meta name="description" content="Appuie une fois, écris ta ville et fais-la monter au classement. Par JSV Communication.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/common.css">
+<style>
+  /* Accueil : la question, le chiffre en or, la ville, le gros bouton doré. */
+  h1 { font-family: var(--display); font-weight: 900; font-style: italic; font-size: clamp(1.9rem, 8vw, 2.8rem); line-height: 1.05; margin: 0; text-wrap: balance; }
+  .count {
+    font-family: var(--display); font-weight: 900; line-height: .9;
+    font-size: clamp(5rem, 26vw, 10rem); font-variant-numeric: tabular-nums;
+    margin: 0; transition: transform .25s ease;
+    filter: drop-shadow(0 6px 24px rgb(230 179 80 / .25));
+    width: 100%; white-space: nowrap; overflow: hidden; padding-inline: .04em; /* rétrécit pour tenir, même à 1 000 000 */
+  }
+  .count.bump { transform: scale(1.08); }
+  .label { font-size: 1.1rem; color: var(--muted); margin: -10px 0 0; }
+  .leader { margin: 0; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
+  .leader b { color: var(--gold); }
+
+  form { display: flex; flex-direction: column; align-items: center; gap: 26px; width: 100%; }
+  .field { display: flex; flex-direction: column; gap: 6px; width: min(20rem, 100%); text-align: left; }
+  .field label { font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .field input {
+    font: inherit; font-size: 1.1rem; padding: 13px 16px; border-radius: 14px; width: 100%;
+    border: 2px solid transparent; background: var(--field); color: var(--field-fg);
+    color-scheme: light;
+  }
+  .field input::placeholder { color: var(--card-muted); }
+  .field input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px var(--line); }
+
+  #join {
+    font-family: var(--display); font-weight: 900; font-style: italic; font-size: clamp(1.2rem, 5.5vw, 1.5rem);
+    width: min(13rem, 58vw); aspect-ratio: 1; border-radius: 50%;
+    border: 0; cursor: pointer; color: var(--gold-fg);
+    background: radial-gradient(circle at 35% 30%, var(--gold-2), var(--gold) 55%, var(--gold-3));
+    box-shadow: 0 0 0 10px rgb(230 179 80 / .18), 0 0 0 22px rgb(230 179 80 / .07), 0 18px 40px rgb(0 0 0 / .45);
+    transition: transform .15s ease, opacity .2s;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  #join:hover:not(:disabled) { transform: scale(1.04); }
+  #join:active:not(:disabled) { transform: scale(.97); }
+  #join:focus-visible { outline: 3px solid var(--fg); outline-offset: 26px; }
+  #join:disabled { cursor: default; opacity: .6; animation: none; }
+  @keyframes pulse {
+    50% { box-shadow: 0 0 0 14px rgb(230 179 80 / .22), 0 0 0 30px rgb(230 179 80 / .05), 0 18px 40px rgb(0 0 0 / .45); }
+  }
+  @media (max-height: 640px) { #join { width: min(10rem, 48vw); } .count { font-size: clamp(4rem, 20vw, 7rem); } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="inner">
+    <p class="brandbar"><b>JSV</b> Communication présente</p>
+    <h1>On est combien ?</h1>
+    <p class="count gold-text" id="count">–</p>
+    <p class="label" id="label">personnes ont répondu présent</p>
+    <p class="leader" id="leader" hidden></p>
+
+    <form id="form" novalidate>
+      <div class="field" id="cityField">
+        <label for="city">Ta ville</label>
+        <input id="city" name="city" list="cityList" autocomplete="address-level2" maxlength="40" placeholder="ex. Cotonou" required>
+        <datalist id="cityList"></datalist>
+      </div>
+      <button id="join" type="submit" disabled>Je suis là</button>
+    </form>
+    <p class="status" id="status">Chargement…</p>
+
+    <div class="actions">
+      <a class="btn" id="toRanking" href="/classement">Voir le classement →</a>
+    </div>
+
+    <p class="live" id="live"><span class="dot"></span><span id="liveText">Connexion…</span></p>
+  </div>
+</main>
+<footer id="credit"></footer>
+<script src="/common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { localId, fmt, fit, connectLive, announce, ignoreNextJoin, confetti } = OEC;
+  let shown = null;
+
+  function render(s) {
+    const n = s.count;
+    $("count").textContent = fmt(n);
+    fit($("count"), 28);
+    $("label").textContent = n <= 1 ? "personne a répondu présent" : "personnes ont répondu présent";
+    if (shown !== null && n !== shown) {
+      $("count").classList.add("bump");
+      setTimeout(() => $("count").classList.remove("bump"), 250);
+    }
+    shown = n;
+    const list = s.ranking || [];
+    $("leader").hidden = !list.length;
+    if (list.length) {
+      $("leader").replaceChildren("🏆 En tête : ", Object.assign(document.createElement("b"), { textContent: list[0].city }), " avec " + fmt(list[0].count));
+    }
+    $("cityList").replaceChildren(...list.map((c) => Object.assign(document.createElement("option"), { value: c.city })));
+  }
+
+  function markJoined(msg) {
+    $("join").disabled = true;
+    $("join").textContent = "Compté ✓";
+    $("cityField").hidden = true;
+    $("status").textContent = msg;
+    $("status").className = "status ok";
+    $("toRanking").className = "btn primary";
+  }
+
+  async function init() {
+    try {
+      const r = await fetch("/api/state" + (localId ? "?id=" + localId : ""));
+      const s = await r.json();
+      render(s);
+      if (s.joined) markJoined(s.myCity ? "Tu es déjà compté pour " + s.myCity + ". Merci !" : "Tu es déjà compté. Merci !");
+      else { $("join").disabled = false; $("status").textContent = "Écris ta ville, puis appuie une fois."; }
+    } catch {
+      $("status").textContent = "Impossible de joindre le serveur. Recharge la page.";
+      $("status").className = "status err";
+    }
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const city = $("city").value.trim();
+    if (city.length < 2) {
+      $("status").textContent = "Écris le nom de ta ville avant d'appuyer.";
+      $("status").className = "status err";
+      $("city").focus();
+      return;
+    }
+    $("join").disabled = true;
+    ignoreNextJoin(city);
+    try {
+      const r = await fetch("/api/join", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: localId, city })
+      });
+      const s = await r.json();
+      if (!r.ok) throw new Error(s.error || "Erreur");
+      render(s);
+      if (s.already) { markJoined("Tu es déjà compté. Merci !"); return; }
+      markJoined("Tu es la personne n° " + fmt(s.rank) + ", pour " + s.myCity + " !");
+      confetti();
+      setTimeout(() => { location.href = "/classement#moi"; }, 2200);
+    } catch (err) {
+      $("join").disabled = false;
+      $("status").textContent = err.message && err.message !== "Failed to fetch" ? err.message : "Le clic n'est pas passé. Réessaie.";
+      $("status").className = "status err";
+    }
+  });
+
+  init();
+  connectLive((s) => { render(s); announce(s); });
+</script>
+</body>
+</html>

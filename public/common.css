@@ -1,0 +1,113 @@
+/* Identité JSV Communication : fond bordeaux, or pour l'action, cartes crème.
+   Un seul thème assumé (couleurs de la marque), toutes les couleurs sont explicites. */
+:root {
+  --bg: #2a0808; --bg-2: #521313;          /* bordeaux profond -> bordeaux */
+  --fg: #fff4e2; --muted: #e3c3a6;          /* texte sur bordeaux */
+  --gold: #e6b350; --gold-2: #f7dc8f; --gold-3: #b9832a; --gold-fg: #2a0808;
+  --line: rgb(230 179 80 / .28);            /* filets dorés */
+  --field: #fff8ee; --field-fg: #2a0808;
+  --card: #fff8ee; --card-fg: #2a0808; --card-muted: #7a5548; --card-track: #f0dcc0;
+  --p1: #c48a12; --p2: #7f8798; --p3: #a4582a;
+  --ok: #8fe3a9; --err: #ffb3a8;
+  --wa: #25d366; --wa-fg: #08301a;
+  --display: "Montserrat", "Arial Black", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+img, svg { max-width: 100%; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column;
+  color: var(--fg); font-family: var(--body); line-height: 1.45;
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, rgb(230 179 80 / .18), transparent 70%),
+    linear-gradient(160deg, var(--bg-2), var(--bg) 60%);
+  background-attachment: fixed;
+}
+.wrap {
+  width: 100%;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main.wrap { flex: 1; padding-block: clamp(24px, 6vw, 48px); }
+main > .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; max-width: 34rem; margin: 0 auto; }
+
+/* Bandeau marque en haut */
+.brandbar { display: inline-flex; align-items: center; gap: 10px; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.brandbar::before, .brandbar::after { content: ""; width: 28px; height: 1px; background: var(--gold); opacity: .7; }
+.brandbar b { color: var(--gold); font-weight: 700; }
+@media (max-width: 420px) {
+  .brandbar { font-size: .7rem; letter-spacing: .1em; gap: 8px; white-space: nowrap; }
+  .brandbar::before, .brandbar::after { width: 16px; }
+}
+
+.gold-text {
+  color: var(--gold);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold) 55%, var(--gold-3));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.status { min-height: 1.5em; margin: 0; font-weight: 500; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--err); }
+
+/* Boutons secondaires */
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 600 1rem var(--body); padding: 12px 20px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgb(255 244 226 / .06); color: var(--fg);
+  text-decoration: none; cursor: pointer; transition: transform .15s ease, background .2s;
+}
+.btn:hover { transform: translateY(-1px); background: rgb(255 244 226 / .12); }
+.btn:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 3px; }
+.btn.primary { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: var(--gold-fg); border-color: transparent; }
+.btn.wa { background: var(--wa); color: var(--wa-fg); border-color: transparent; }
+
+/* Indicateur en direct */
+.live { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); margin: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.live.on .dot { background: var(--ok); box-shadow: 0 0 0 4px rgb(143 227 169 / .2); }
+
+/* Pied de page JSV */
+.credit { border-top: 1px solid var(--line); background: rgb(0 0 0 / .22); padding-block: 26px calc(26px + env(safe-area-inset-bottom, 0px)); }
+.credit .inner { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 18px 36px; align-items: center; }
+.logo { display: flex; flex-direction: column; line-height: 1; text-decoration: none; }
+.logo .jsv { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 2.3rem; letter-spacing: -.02em; }
+.logo .com { font-family: var(--display); font-weight: 800; font-size: .78rem; letter-spacing: .12em; color: var(--fg); margin-top: 2px; }
+.logo .slogan { font-size: .62rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.made { margin: 0 0 10px; font-size: .95rem; }
+.made b { color: var(--gold); }
+.contacts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .9rem; color: var(--muted); }
+.contacts li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.contacts svg { width: 16px; height: 16px; flex: none; fill: var(--gold); }
+.contacts a { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.contacts a:hover { color: var(--gold-2); text-decoration: underline; }
+@media (max-width: 640px) {
+  .credit .inner { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .logo { align-items: center; }
+  .contacts { justify-content: center; flex-direction: column; align-items: center; gap: 8px; }
+}
+
+/* Notifications en direct */
+.toasts {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.toast {
+  background: var(--card); color: var(--card-fg); font-weight: 600; padding: 10px 18px; border-radius: 999px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35); max-width: 100%; text-align: center;
+  animation: toast-in .3s ease, toast-out .4s ease 2.6s forwards;
+}
+.toast.big { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: var(--gold-fg); font-family: var(--display); font-weight: 800; font-size: 1.05rem; padding: 14px 20px; border-radius: 16px; animation: toast-in .3s ease, toast-out .4s ease 4.6s forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01s !important; } }
