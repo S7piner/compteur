@@ -33,8 +33,12 @@ node --watch server.js
 | Variable    | Rôle                                             | Défaut        |
 |-------------|--------------------------------------------------|---------------|
 | `PORT`      | Port du serveur                                  | `3000`        |
-| `DATA_FILE` | Fichier où sont enregistrés les participants     | `./data.json` |
+| `UPSTASH_REDIS_REST_URL`   | Adresse REST de la base Upstash Redis | (vide : stockage fichier) |
+| `UPSTASH_REDIS_REST_TOKEN` | Jeton REST de la base Upstash Redis   | (vide : stockage fichier) |
+| `DATA_FILE` | Fichier des participants, si Upstash n'est pas configuré | `./data.json` |
 | `ADMIN_KEY` | Clé pour remettre le compteur à zéro             | désactivé     |
+
+Avec les deux variables Upstash, les participants sont enregistrés dans la base en ligne et survivent aux redémarrages et mises en veille de l'hébergeur. Sans elles, ils sont écrits dans `data.json`.
 
 Remise à zéro : `POST /api/reset?key=VOTRE_CLE`
 
@@ -43,7 +47,7 @@ Remise à zéro : `POST /api/reset?key=VOTRE_CLE`
 Le site a besoin d'un serveur Node.js qui tourne en continu : **GitHub Pages ne suffit pas**. Hébergeurs possibles : Render, Railway, Fly.io ou un VPS.
 
 - Commande de démarrage : `npm start`
-- Prévoir un disque persistant pour `data.json`, sinon les participants sont perdus au redémarrage.
+- Sur une offre gratuite, les fichiers sont effacés à chaque redémarrage : configurer Upstash Redis (offre gratuite sur https://upstash.com) avec les deux variables ci-dessus.
 
 ## Structure
 
